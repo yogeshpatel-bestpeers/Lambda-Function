@@ -26,8 +26,8 @@ jobs:
 
     - name: Package Lambda Function
       run: |
-        cd Lambda-Funtion
-        zip -r ../function.zip app.py
+        # Zip app.py directly by referencing its folder path, keeping the zip in the root directory
+        zip -j function.zip Lambda-Funtion/app.py
 
     - name: AWS Lambda Deploy (Create or Update)
       run: |
@@ -35,7 +35,7 @@ jobs:
           echo "Function exists. Updating code..."
           aws lambda update-function-code \
             --function-name ${{ env.FUNCTION_NAME }} \
-            --zip-file fileb://../function.zip
+            --zip-file fileb://function.zip
         else
           echo "Function does not exist. Creating new function..."
           aws lambda create-function \
@@ -43,5 +43,5 @@ jobs:
             --runtime python3.12 \
             --role arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/LambdaBasicExecutionRole \
             --handler app.lambda_handler \
-            --zip-file fileb://../function.zip
+            --zip-file fileb://function.zip
         fi
