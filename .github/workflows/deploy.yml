@@ -1,0 +1,47 @@
+name: Deploy Lambda to AWS
+
+on:
+  push:
+    branches:
+      - main
+
+env:
+  FUNCTION_NAME: "user-greeting-service"
+  AWS_REGION: "us-east-1"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Configure AWS Credentials
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-region: ${{ env.AWS_REGION }}
+
+    - name: Package Lambda Function
+      run: |
+        cd Lambda-Funtion
+        zip -r ../function.zip app.py
+
+    - name: AWS Lambda Deploy (Create or Update)
+      run: |
+        if aws lambda get-function --function-name ${{ env.FUNCTION_NAME }} > /dev/null 2>&1; then
+          echo "Function exists. Updating code..."
+          aws lambda update-function-code \
+            --function-name ${{ env.FUNCTION_NAME }} \
+            --zip-file fileb://../function.zip
+        else
+          echo "Function does not exist. Creating new function..."
+          aws lambda create-function \
+            --function-name ${{ env.FUNCTION_NAME }} \
+            --runtime python3.12 \
+            --role arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/LambdaBasicExecutionRole \
+            --handler app.lambda_handler \
+            --zip-file fileb://../function.zip
+        fi
